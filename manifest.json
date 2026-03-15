@@ -1,0 +1,21 @@
+{
+  "name": "Urxova — Odjezdová tabule",
+  "short_name": "Urxova",
+  "description": "Odjezdy tramvají ze zastávky Urxova, Praha 8",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0e0d0b",
+  "theme_color": "#0e0d0b",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

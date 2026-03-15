@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Urxova">
+<meta name="theme-color" content="#0e0d0b">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Urxova — Odjezdová tabule</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0e0d0b;
+    color: #e8e4dc;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+    min-height: 100vh;
+  }
+
+  .login-wrap {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-card {
+    max-width: 440px; width: 100%;
+    background: linear-gradient(180deg, rgba(28,26,23,0.97) 0%, rgba(20,18,15,0.99) 100%);
+    border-radius: 20px; border: 1px solid rgba(255,180,0,0.12);
+    padding: 36px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .login-card .brand { font-size: 11px; font-weight: 700; color: #ffb400; text-transform: uppercase; letter-spacing: 3px; text-align: center; margin-bottom: 8px; }
+  .login-card h1 { font-size: 28px; font-weight: 800; text-align: center; letter-spacing: -0.5px; }
+  .login-card .sub { font-size: 13px; color: #6a6560; text-align: center; margin-top: 6px; margin-bottom: 28px; }
+  .login-card label { font-size: 11px; font-weight: 600; color: #8a8580; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 6px; }
+  .login-card input {
+    width: 100%; padding: 12px 14px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,180,0,0.15);
+    border-radius: 10px; color: #e8e4dc;
+    font-size: 14px; font-family: 'JetBrains Mono', monospace;
+    outline: none; transition: border-color .2s;
+  }
+  .login-card input:focus { border-color: rgba(255,180,0,0.4); }
+  .login-card button {
+    width: 100%; padding: 12px; margin-top: 16px;
+    background: linear-gradient(135deg, #ffb400 0%, #e89b00 100%);
+    border: none; border-radius: 10px;
+    color: #0e0d0b; font-size: 14px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.5px; transition: opacity .2s;
+  }
+  .login-card button:disabled { background: rgba(255,255,255,0.05); color: #6a6560; cursor: default; }
+  .login-card .hint {
+    margin-top: 20px; padding: 14px;
+    background: rgba(255,180,0,0.04); border-radius: 10px;
+    border: 1px solid rgba(255,180,0,0.06);
+    font-size: 11px; color: #8a8580; line-height: 1.6;
+  }
+  .login-card .hint a { color: #ffb400; text-decoration: none; }
+
+  .board { padding: 16px; max-width: 920px; margin: 0 auto; }
+
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 4px; margin-bottom: 16px;
+  }
+  .header .brand { font-size: 10px; font-weight: 700; color: #ffb400; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 2px; }
+  .header h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  .clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px; font-weight: 800;
+    letter-spacing: -1px; line-height: 1; text-align: right;
+  }
+  .clock-sub { font-size: 10px; color: #6a6560; margin-top: 4px; font-family: 'JetBrains Mono', monospace; text-align: right; }
+
+  .panels { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .panel {
+    flex: 1; min-width: 320px;
+    background: linear-gradient(180deg, rgba(28,26,23,0.97) 0%, rgba(20,18,15,0.99) 100%);
+    border-radius: 14px; border: 1px solid rgba(255,180,0,0.1);
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .panel-head {
+    padding: 12px 16px;
+    background: linear-gradient(90deg, rgba(255,180,0,0.08) 0%, transparent 100%);
+    border-bottom: 1px solid rgba(255,180,0,0.12);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #4ade80; box-shadow: 0 0 8px #4ade80;
+    flex-shrink: 0;
+  }
+  .dot.loading { background: #ffb400; box-shadow: 0 0 8px #ffb400; animation: pulse 1.5s ease infinite; }
+  .dot.error   { background: #e85d4a; box-shadow: 0 0 8px #e85d4a; }
+  .panel-title { font-size: 12px; font-weight: 700; color: #a09890; text-transform: uppercase; letter-spacing: 1.5px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 66px 1fr 64px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255,180,0,0.08);
+    animation: fadeSlide .4s ease both;
+    min-height: 48px;
+  }
+  .route-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 800;
+    text-align: center;
+    background: rgba(255,255,255,0.04);
+    border-radius: 6px; padding: 3px 0; line-height: 1.2;
+  }
+  .dest { padding-left: 14px; overflow: hidden; }
+  .dest-name {
+    font-size: 15px; font-weight: 600; color: #e8e4dc;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .2px;
+  }
+  .dest-meta { display: flex; gap: 6px; margin-top: 3px; align-items: center; flex-wrap: wrap; }
+  .badge { font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 600; letter-spacing: .5px; }
+  .badge-acc { background: rgba(100,180,255,0.15); color: #7fb8e8; }
+  .badge-ac  { background: rgba(100,200,180,0.12); color: #6cc4a8; }
+  .sched-time { font-size: 11px; color: #6a6560; font-family: 'JetBrains Mono', monospace; }
+  .delay { font-size: 10px; color: #e85d4a; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+
+  .mins {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 26px; font-weight: 800;
+    line-height: 1; letter-spacing: -1px;
+  }
+  .mins .unit { font-size: 12px; font-weight: 500; color: #6a6560; margin-left: 2px; }
+  .mins.urgent  { color: #ff6b5a; }
+  .mins.soon    { color: #ffb400; }
+  .mins.normal  { color: #e8e4dc; }
+
+  .empty-msg { padding: 30px; color: #6a6560; font-size: 13px; text-align: center; }
+  .error-msg { padding: 20px; color: #e85d4a; font-size: 13px; text-align: center; line-height: 1.5; }
+
+  .footer {
+    margin-top: 16px; display: flex; justify-content: space-between;
+    align-items: center; padding: 0 4px;
+  }
+  .footer-text { font-size: 10px; color: #4a4540; }
+  .btn-small {
+    background: none; border: 1px solid rgba(255,255,255,0.06);
+    color: #6a6560; font-size: 10px; padding: 4px 10px;
+    border-radius: 6px; cursor: pointer; font-weight: 600;
+  }
+
+  .debug-log {
+    margin-top: 16px; padding: 12px; max-width: 920px; margin-left: auto; margin-right: auto;
+    background: rgba(255,255,255,0.02); border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.04);
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #4a4540;
+    max-height: 200px; overflow-y: auto; display: none;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: .3; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <div class="brand">Pražská MHD</div>
+    <h1>Urxova</h1>
+    <p class="sub">Odjezdová tabule tramvají</p>
+    <label for="keyInput">Golemio API klíč</label>
+    <input id="keyInput" type="password" placeholder="Vložte váš API klíč…">
+    <button id="startBtn" onclick="startBoard()">Zobrazit odjezdy</button>
+    <div class="hint">
+      API klíč získáte zdarma na
+      <a href="https://api.golemio.cz/api-keys/auth/sign-in" target="_blank" rel="noopener">api.golemio.cz/api-keys</a>
+      — stačí registrace a verifikace e-mailu.
+    </div>
+  </div>
+</div>
+
+<div id="boardScreen" class="board" style="display:none">
+  <div class="header">
+    <div>
+      <div class="brand">Pražská MHD</div>
+      <h1 id="stopName">Urxova</h1>
+    </div>
+    <div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="clock-sub" id="lastUpdate">načítání…</div>
+    </div>
+  </div>
+
+  <div class="panels">
+    <div class="panel" id="panel1">
+      <div class="panel-head">
+        <div class="dot" id="dot1"></div>
+        <span class="panel-title" id="title1">Směr 1</span>
+      </div>
+      <div id="rows1"><div class="empty-msg">Načítání odjezdů…</div></div>
+    </div>
+    <div class="panel" id="panel2">
+      <div class="panel-head">
+        <div class="dot" id="dot2"></div>
+        <span class="panel-title" id="title2">Směr 2</span>
+      </div>
+      <div id="rows2"><div class="empty-msg">Načítání odjezdů…</div></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span class="footer-text">Data: Golemio / PID • Aktualizace každých 30 s</span>
+    <div>
+      <button class="btn-small" onclick="toggleDebug()" style="margin-right:6px">Log</button>
+      <button class="btn-small" onclick="logout()">Změnit API klíč</button>
+    </div>
+  </div>
+  <div class="debug-log" id="debugLog"></div>
+</div>
+
+<script>
+const API_BASE = "https://api.golemio.cz/v2/pid/departureboards";
+const STOP_NAME = "Urxova";
+let apiKey = "";
+let timer = null;
+
+function log(msg) {
+  const el = document.getElementById("debugLog");
+  if (!el) return;
+  const t = new Date().toLocaleTimeString("cs-CZ");
+  el.innerHTML += `<div>[${t}] ${esc(msg)}</div>`;
+  el.scrollTop = el.scrollHeight;
+  console.log("[Urxova]", msg);
+}
+
+function toggleDebug() {
+  const el = document.getElementById("debugLog");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+async function startBoard() {
+  const k = document.getElementById("keyInput").value.trim();
+  if (!k) return;
+  apiKey = k;
+  try { localStorage.setItem("golemio_api_key", k); } catch(e) {}
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("boardScreen").style.display = "block";
+  tickClock();
+  setInterval(tickClock, 1000);
+  fetchAll();
+  timer = setInterval(fetchAll, 30000);
+}
+
+function logout() {
+  clearInterval(timer);
+  apiKey = "";
+  try { localStorage.removeItem("golemio_api_key"); } catch(e) {}
+  document.getElementById("boardScreen").style.display = "none";
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("keyInput").value = "";
+  document.getElementById("debugLog").innerHTML = "";
+}
+
+function tickClock() {
+  document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString("cs-CZ", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+}
+
+async function fetchAll() {
+  const dot1 = document.getElementById("dot1");
+  const dot2 = document.getElementById("dot2");
+  const rows1 = document.getElementById("rows1");
+  const rows2 = document.getElementById("rows2");
+  const title1 = document.getElementById("title1");
+  const title2 = document.getElementById("title2");
+  dot1.className = "dot loading";
+  dot2.className = "dot loading";
+
+  try {
+    // Use the names[] parameter to query by stop name
+    const url = `${API_BASE}?names[]=${encodeURIComponent(STOP_NAME)}&minutesAfter=90&limit=20&order=real&skip=atStop`;
+    log("GET " + url);
+    const res = await fetch(url, { headers: { "X-Access-Token": apiKey } });
+
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) throw new Error("Neplatný API klíč");
+      const body = await res.text().catch(() => "");
+      log("HTTP " + res.status + " body: " + body.substring(0, 500));
+      throw new Error("HTTP " + res.status);
+    }
+
+    const data = await res.json();
+    log("Response: " + JSON.stringify(data).substring(0, 600));
+
+    // Extract departures and stops metadata
+    // API returns { stops: [...], departures: [...] } side by side
+    let allDeps = [];
+    let stopMeta = [];
+
+    // 1) Build stop lookup from stops array
+    const stopLookup = {};
+    if (Array.isArray(data.stops)) {
+      for (const stop of data.stops) {
+        const stopId = stop.stop_id || "";
+        const platform = stop.platform_code || "";
+        stopLookup[stopId] = { platform, name: stop.stop_name || "" };
+        stopMeta.push({ id: stopId, platform, name: stop.stop_name || "" });
+      }
+    }
+
+    // 2) Extract departures from top-level departures array
+    if (Array.isArray(data.departures)) {
+      for (const d of data.departures) {
+        // Each departure has a stop reference — find it
+        const depStopId = d.stop?.id || d.stop?.stop_id || d.stop_id || "";
+        const meta = stopLookup[depStopId] || {};
+        d._stopId = depStopId;
+        d._platform = meta.platform || d.stop?.platform_code || "";
+        allDeps.push(d);
+      }
+    } else if (Array.isArray(data)) {
+      allDeps = data;
+    }
+
+    // 3) If stops had nested departures (alternative API format), also grab those
+    if (allDeps.length === 0 && Array.isArray(data.stops)) {
+      for (const stop of data.stops) {
+        if (Array.isArray(stop.departures)) {
+          for (const d of stop.departures) {
+            d._stopId = stop.stop_id || "";
+            d._platform = stop.platform_code || "";
+            allDeps.push(d);
+          }
+        }
+      }
+    }
+
+    log(`Found ${allDeps.length} departures across ${stopMeta.length} stop(s)`);
+    if (stopMeta.length) log("Stops: " + JSON.stringify(stopMeta));
+    if (allDeps.length > 0) log("First dep: " + JSON.stringify(allDeps[0]).substring(0, 400));
+
+    // Split into two directions
+    const { dir1, dir2 } = splitDirections(allDeps, stopMeta);
+
+    log(`Dir1: ${dir1.length} deps, Dir2: ${dir2.length} deps`);
+
+    renderDepartures(rows1, dir1.slice(0, 8));
+    renderDepartures(rows2, dir2.slice(0, 8));
+
+    const hs1 = uniqueHeadsigns(dir1);
+    const hs2 = uniqueHeadsigns(dir2);
+    title1.textContent = hs1.length ? hs1.slice(0, 3).join(", ") : "Směr 1";
+    title2.textContent = hs2.length ? hs2.slice(0, 3).join(", ") : "Směr 2";
+
+    dot1.className = "dot";
+    dot2.className = "dot";
+    document.getElementById("lastUpdate").textContent =
+      "aktualizace " + new Date().toLocaleTimeString("cs-CZ", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+
+  } catch(e) {
+    dot1.className = "dot error";
+    dot2.className = "dot error";
+    rows1.innerHTML = `<div class="error-msg">${esc(e.message)}</div>`;
+    rows2.innerHTML = `<div class="error-msg">Klikněte na "Log" pro více informací</div>`;
+    log("Error: " + e.message);
+  }
+}
+
+function splitDirections(deps, stopMeta) {
+  // Method 1: If we have multiple stops (different platforms), split by stop
+  if (stopMeta.length >= 2) {
+    const groups = {};
+    for (const d of deps) {
+      const key = d._stopId || d._platform || "?";
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(d);
+    }
+    const keys = Object.keys(groups);
+    if (keys.length >= 2) {
+      return { dir1: groups[keys[0]], dir2: groups[keys[1]] };
+    }
+  }
+
+  // Method 2: Split by direction_id if available
+  const byDir = {};
+  for (const d of deps) {
+    const dirId = d.trip?.direction_id ?? d.direction_id ?? null;
+    if (dirId !== null) {
+      if (!byDir[dirId]) byDir[dirId] = [];
+      byDir[dirId].push(d);
+    }
+  }
+  const dirKeys = Object.keys(byDir);
+  if (dirKeys.length >= 2) {
+    return { dir1: byDir[dirKeys[0]], dir2: byDir[dirKeys[1]] };
+  }
+
+  // Method 3: Split by headsign clusters
+  const byHs = {};
+  for (const d of deps) {
+    const h = getHeadsign(d) || "?";
+    if (!byHs[h]) byHs[h] = [];
+    byHs[h].push(d);
+  }
+  const hsKeys = Object.keys(byHs);
+  if (hsKeys.length >= 2) {
+    const mid = Math.ceil(hsKeys.length / 2);
+    return {
+      dir1: hsKeys.slice(0, mid).flatMap(k => byHs[k]),
+      dir2: hsKeys.slice(mid).flatMap(k => byHs[k])
+    };
+  }
+
+  return { dir1: deps, dir2: [] };
+}
+
+function uniqueHeadsigns(deps) {
+  return [...new Set(deps.map(d => getHeadsign(d)).filter(Boolean))];
+}
+
+function getHeadsign(d) {
+  return d.trip?.headsign || d.headsign || d.trip?.direction || "";
+}
+
+function renderDepartures(container, deps) {
+  if (deps.length === 0) {
+    container.innerHTML = '<div class="empty-msg">Žádné odjezdy</div>';
+    return;
+  }
+
+  container.innerHTML = deps.map((d, i) => {
+    const routeName = d.route?.short_name || d.route_short_name || "?";
+    const headsign = getHeadsign(d) || "—";
+    const schedISO = d.departure_timestamp?.scheduled || "";
+    const predISO  = d.departure_timestamp?.predicted || schedISO;
+
+    const scheduledTime = fmtTime(schedISO);
+    const mins = fmtMins(predISO || schedISO);
+    const delay = fmtDelay(schedISO, predISO);
+    const minsNum = parseInt(mins);
+    const minsClass = isNaN(minsNum) ? "normal" : minsNum <= 2 ? "urgent" : minsNum <= 5 ? "soon" : "normal";
+
+    const accessible = d.trip?.is_wheelchair_accessible || d.trip?.wheelchair_accessible;
+    const ac = d.trip?.is_air_conditioned;
+
+    return `<div class="row" style="animation-delay:${i * 0.06}s">
+      <div class="route-num" style="color:${routeColor(routeName)}">${esc(routeName)}</div>
+      <div class="dest">
+        <div class="dest-name">${esc(headsign)}</div>
+        <div class="dest-meta">
+          ${accessible ? '<span class="badge badge-acc">♿</span>' : ''}
+          ${ac ? '<span class="badge badge-ac">❄</span>' : ''}
+          <span class="sched-time">${scheduledTime}</span>
+          ${delay ? `<span class="delay">+${delay}′</span>` : ''}
+        </div>
+      </div>
+      <div class="mins ${minsClass}">${mins}<span class="unit">min</span></div>
+    </div>`;
+  }).join("");
+}
+
+function fmtTime(iso) {
+  if (!iso) return "--:--";
+  return new Date(iso).toLocaleTimeString("cs-CZ", { hour:"2-digit", minute:"2-digit" });
+}
+
+function fmtMins(iso) {
+  if (!iso) return "?";
+  const diff = Math.round((new Date(iso) - new Date()) / 60000);
+  return diff <= 0 ? "<1" : String(diff);
+}
+
+function fmtDelay(schedISO, predISO) {
+  if (!schedISO || !predISO || schedISO === predISO) return null;
+  const diff = Math.round((new Date(predISO) - new Date(schedISO)) / 60000);
+  return diff > 0 ? diff : null;
+}
+
+function routeColor(num) {
+  const n = parseInt(num);
+  if (n >= 91 && n <= 99) return "#7b8cde";
+  if (n <= 9)  return "#ffb400";
+  if (n <= 19) return "#ff8c42";
+  if (n <= 29) return "#e85d75";
+  return "#8cc4ff";
+}
+
+function esc(s) {
+  const el = document.createElement("span");
+  el.textContent = String(s);
+  return el.innerHTML;
+}
+
+document.getElementById("keyInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") startBoard();
+});
+
+// Auto-load saved API key
+try {
+  const saved = localStorage.getItem("golemio_api_key");
+  if (saved) {
+    document.getElementById("keyInput").value = saved;
+    startBoard(); // auto-start
+  }
+} catch(e) {}
+</script>
+</body>
+</html>
